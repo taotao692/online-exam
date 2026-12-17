@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}手动组卷 - 在线考试系统{% endblock %}
+{% block content %}
+<h2 class="page-title">手动组卷</h2>
+<p class="muted">先选择科目，再从题库中勾选题目并为每道题设置分值，系统会自动计算总分。</p>
+
+<form method="get" class="filter-bar">
+    <select name="subject_id" onchange="this.form.submit()">
+        <option value="">请选择科目</option>
+        {% for s in subjects %}
+        <option value="{{ s.id }}" {{ 'selected' if cur_subject == s.id|string else '' }}>{{ s.name }}</option>
+        {% endfor %}
+    </select>
+</form>
+
+{% if cur_subject %}
+<form method="post" class="page-card">
+    <input type="hidden" name="subject_id" value="{{ cur_subject }}">
+    <div class="form-group">
+        <label>试卷名称（可选，留空则自动生成）</label>
+        <input type="text" name="name" placeholder="例如：计算机基础第一次月考">
+    </div>
+
+    {% if questions %}
+    <table class="table">
+        <thead>
+            <tr><th>勾选</th><th>题型</th><th>题干</th><th>答案</th><th>难度</th><th>分值</th></tr>
+        </thead>
+        <tbody>
+            {% for q in questions %}
+            <tr>
+                <td><input type="checkbox" name="qid" value="{{ q.id }}" class="qid-check" onchange="syncScore(this)"></td>
+                <td><span class="badge badge-primary">{{ TYPE_LABELS.get(q.type, q.type) }}</span></td>
+                <td class="content-cell">{{ q.content }}</td>
+                <td>{{ q.answer }}</td>
+                <td><span class="badge badge-muted">{{ DIFF_LABELS.get(q.difficulty, q.difficulty) }}</span></td>
+                <td><input type="number" name="score_{{ q.id }}" value="5" min="1" class="score-input" style="width:80px;" disabled></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="manual-footer">
+        <span>已选 <strong id="selected-count">0</strong> 道题，总分 <strong id="total-score">0</strong> 分</span>
+        <button type="submit" class="btn btn-primary">生成试卷</button>
+    </div>
+    {% else %}
+    <p class="empty">该科目下暂无题目，请先在「题库管理」中添加题目</p>
+    {% endif %}
+</form>
+{% else %}
+<p class="empty">请先在上方选择一个科目</p>
+{% endif %}
+
+<script>
+    // 勾选题目时启用对应分值输入框，并实时计算总分
+    function syncScore(cb) {
+        var row = cb.closest('tr');
+        var scoreInput = row.querySelector('.score-input');
+        scoreInput.disabled = !cb.checked;
+        recalc();
+    }
+    function recalc() {
+        var count = 0, total = 0;
+        document.querySelectorAll('.qid-check:checked').forEach(function(cb) {
+            var row = cb.closest('tr');
+            var v = parseInt(row.querySelector('.score-input').value) || 0;
+            count++;
+            total += v;
+        });
+        document.getElementById('selected-count').textContent = count;
+        document.getElementById('total-score').textContent = total;
+    }
+    document.querySelectorAll('.score-input').forEach(function(inp) {
+        inp.addEventListener('input', recalc);
+    });
+</script>
+{% endblock %}

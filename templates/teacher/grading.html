@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}批改简答题 - {{ exam.name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">批改简答题 — {{ exam.name }}</h2>
+    <a class="btn btn-light" href="{{ url_for('teacher_exams') }}">返回考试列表</a>
+</div>
+
+{% if records %}
+<table class="table">
+    <thead>
+        <tr><th>学生</th><th>班级</th><th>客观题得分</th><th>简答题得分</th><th>总分</th><th>状态</th><th>提交时间</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+        {% for r in records %}
+        <tr>
+            <td>{{ r.student_name }}</td>
+            <td>{{ r.class_name or '—' }}</td>
+            <td>{{ r.objective_score }} 分</td>
+            <td>{{ r.subjective_score }} 分</td>
+            <td><strong>{{ r.total_score }} 分</strong></td>
+            <td>
+                {% if r.status == 'pending' %}
+                    <span class="badge badge-warning">待批改</span>
+                {% else %}
+                    <span class="badge badge-success">已批改</span>
+                {% endif %}
+            </td>
+            <td>{{ r.submit_time }}</td>
+            <td>
+                <a class="btn btn-sm {{ 'btn-primary' if r.status == 'pending' else '' }}"
+                   href="{{ url_for('teacher_grade', record_id=r.id) }}">
+                    {{ '去批改' if r.status == 'pending' else '查看/修改' }}
+                </a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">还没有学生提交这场考试</p>
+{% endif %}
+{% endblock %}

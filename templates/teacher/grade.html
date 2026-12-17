@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}批改 - {{ student.name }}{% endblock %}
+{% block content %}
+<div class="page-card">
+    <h2 class="page-title">批改简答题</h2>
+    <div class="muted">
+        学生：<strong>{{ student.name }}</strong>（{{ student.class_name or '未填写班级' }}） ·
+        考试：{{ exam.name }} ·
+        客观题得分：<strong>{{ rec.objective_score }}</strong> 分
+    </div>
+
+    {% if shorts %}
+    <form method="post" class="form">
+        {% for s in shorts %}
+        <div class="question-card">
+            <div class="question-head">
+                <span class="question-no">第 {{ loop.index }} 题</span>
+                <span class="badge badge-primary">简答题</span>
+                <span class="question-score">（满分 {{ s.score }} 分）</span>
+            </div>
+            <div class="question-content">{{ s.content }}</div>
+            <div class="answer-panel">
+                <p><strong>学生答案：</strong></p>
+                <div class="student-answer">{{ s.student_answer or '（未作答）' }}</div>
+                <p class="analysis"><strong>参考答案：</strong>{{ s.answer }}</p>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>给分（0 ~ {{ s.score }} 分）</label>
+                    <input type="number" name="score_{{ s.question_id }}" min="0" max="{{ s.score }}"
+                           value="{{ s.given_score if s.given_score is not none else 0 }}" required>
+                </div>
+                <div class="form-group">
+                    <label>批改评语（可选）</label>
+                    <input type="text" name="comment_{{ s.question_id }}" value="{{ s.given_comment or '' }}" placeholder="例如：回答正确，逻辑清晰">
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">保存批改结果</button>
+        <a class="btn btn-light" href="{{ url_for('teacher_grading', exam_id=exam.id) }}">返回批改列表</a>
+    </form>
+    {% else %}
+    <p class="empty">这场考试没有简答题</p>
+    <a class="btn" href="{{ url_for('teacher_grading', exam_id=exam.id) }}">返回</a>
+    {% endif %}
+</div>
+{% endblock %}

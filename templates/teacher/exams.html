@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}我的考试 - 在线考试系统{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">我的考试</h2>
+    <a class="btn btn-primary" href="{{ url_for('teacher_manual') }}">+ 手动组卷</a>
+    <a class="btn btn-primary" href="{{ url_for('teacher_random') }}">+ 随机组卷</a>
+</div>
+
+{% if exams %}
+<table class="table">
+    <thead>
+        <tr><th>考试名称</th><th>科目</th><th>题数</th><th>总分</th><th>开始时间</th><th>结束时间</th><th>状态</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+        {% for e in exams %}
+        <tr>
+            <td>{{ e.name }}</td>
+            <td>{{ e.subject_name }}</td>
+            <td>{{ e.q_count }}</td>
+            <td>{{ e.total_score }} 分</td>
+            <td>{{ e.start_time or '—' }}</td>
+            <td>{{ e.end_time or '—' }}</td>
+            <td>
+                {% if not e.published %}
+                    <span class="badge badge-muted">未发布</span>
+                {% elif e.start_time and now > e.end_time %}
+                    <span class="badge badge-muted">已结束</span>
+                {% elif e.start_time and now < e.start_time %}
+                    <span class="badge badge-info">未开始</span>
+                {% else %}
+                    <span class="badge badge-success">进行中</span>
+                {% endif %}
+            </td>
+            <td class="actions">
+                <a class="btn btn-sm" href="{{ url_for('teacher_publish', exam_id=e.id) }}">
+                    {{ '发布/编辑' if not e.published else '编辑信息' }}
+                </a>
+                {% if e.published %}
+                    <a class="btn btn-sm" href="{{ url_for('teacher_grading', exam_id=e.id) }}">批改</a>
+                    <a class="btn btn-sm" href="{{ url_for('teacher_stats', exam_id=e.id) }}">统计</a>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">你还没有创建任何考试，点击右上角开始组卷</p>
+{% endif %}
+{% endblock %}
