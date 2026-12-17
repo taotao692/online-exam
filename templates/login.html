@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}登录 - 在线考试系统{% endblock %}
+{% block content %}
+<div class="auth-card">
+    <h2 class="auth-title">登录</h2>
+    <form method="post" class="form">
+        <div class="form-group">
+            <label>用户名</label>
+            <input type="text" name="username" required placeholder="请输入用户名" autofocus>
+        </div>
+        <div class="form-group">
+            <label>密码</label>
+            <input type="password" name="password" required placeholder="请输入密码">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">登 录</button>
+    </form>
+    <p class="auth-footer">还没有账号？<a href="{{ url_for('register') }}">学生注册</a></p>
+</div>
+{% endblock %}

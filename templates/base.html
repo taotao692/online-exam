@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}在线考试系统{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- 顶部导航栏：显示当前登录用户和退出登录，不同角色看到不同菜单 -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a class="nav-brand" href="{{ url_for('index') }}">📚 在线考试系统</a>
+            <div class="nav-links">
+                {% if current_user %}
+                    {% if current_user.role == 'student' %}
+                        <a href="{{ url_for('student_exams') }}"
+                           class="{{ 'active' if request.endpoint == 'student_exams' else '' }}">考试列表</a>
+                        <a href="{{ url_for('student_history') }}"
+                           class="{{ 'active' if request.endpoint == 'student_history' else '' }}">历史成绩</a>
+                    {% elif current_user.role == 'teacher' %}
+                        <a href="{{ url_for('teacher_exams') }}"
+                           class="{{ 'active' if request.endpoint == 'teacher_exams' else '' }}">我的考试</a>
+                        <a href="{{ url_for('teacher_questions') }}"
+                           class="{{ 'active' if request.endpoint in ['teacher_questions','teacher_question_new','teacher_question_edit'] else '' }}">题库管理</a>
+                        <a href="{{ url_for('teacher_manual') }}"
+                           class="{{ 'active' if request.endpoint == 'teacher_manual' else '' }}">手动组卷</a>
+                        <a href="{{ url_for('teacher_random') }}"
+                           class="{{ 'active' if request.endpoint == 'teacher_random' else '' }}">随机组卷</a>
+                    {% elif current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin_dashboard') }}"
+                           class="{{ 'active' if request.endpoint == 'admin_dashboard' else '' }}">全局统计</a>
+                        <a href="{{ url_for('admin_users') }}"
+                           class="{{ 'active' if request.endpoint in ['admin_users','admin_user_new','admin_user_edit'] else '' }}">用户管理</a>
+                        <a href="{{ url_for('admin_subjects') }}"
+                           class="{{ 'active' if request.endpoint in ['admin_subjects','admin_subject_new','admin_subject_edit'] else '' }}">科目管理</a>
+                    {% endif %}
+                    <a href="{{ url_for('change_password') }}"
+                       class="{{ 'active' if request.endpoint == 'change_password' else '' }}">修改密码</a>
+                {% endif %}
+            </div>
+            <div class="nav-user">
+                {% if current_user %}
+                    <span class="nav-username">
+                        {{ current_user.name }}
+                        （{{ ROLE_LABELS.get(current_user.role, current_user.role) }}）
+                    </span>
+                    <a class="btn btn-logout" href="{{ url_for('logout') }}">退出登录</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, msg in messages %}
+                    <div class="alert alert-{{ category }}">{{ msg }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <span>在线考试系统 · Flask + SQLite</span>
+    </footer>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
