@@ -9,9 +9,14 @@ models.py —— 数据库表结构定义
 import os
 import sqlite3
 
-# 数据库文件保存在项目根目录，文件名为 online_exam.db
+# 数据库文件路径：
+# - 本地开发：保存在项目根目录 online_exam.db
+# - 云端（Vercel / 服务器less）：项目目录只读，改写到系统临时目录 /tmp
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, 'online_exam.db')
+if os.environ.get('VERCEL'):
+    DB_PATH = '/tmp/online_exam.db'
+else:
+    DB_PATH = os.path.join(BASE_DIR, 'online_exam.db')
 
 
 def get_db():
