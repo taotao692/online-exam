@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}成绩详情 - {{ exam.name }}{% endblock %}
+{% block content %}
+<div class="page-card">
+    <div class="result-header">
+        <h2 class="page-title">{{ exam.name }} — 成绩详情</h2>
+        <div class="result-score-box">
+            {% if record.status == 'pending' %}
+                <span class="badge badge-warning">等待老师批改</span>
+                <p class="muted">客观题得分：<strong>{{ record.objective_score }}</strong> 分（简答题待批改）</p>
+            {% else %}
+                <p class="score-big">{{ record.total_score }} <small>/ {{ exam.total_score }}</small></p>
+                <p class="muted">客观题 {{ record.objective_score }} 分 + 简答题 {{ record.subjective_score }} 分</p>
+            {% endif %}
+            <p class="muted">提交时间：{{ record.submit_time }}（{{ '手动提交' if record.submit_type == 'manual' else '自动提交' }}）</p>
+        </div>
+    </div>
+
+    {% for q in questions %}
+    <div class="question-card result-question">
+        <div class="question-head">
+            <span class="question-no">第 {{ loop.index }} 题</span>
+            <span class="badge badge-primary">{{ TYPE_LABELS.get(q.type, q.type) }}</span>
+            <span class="question-score">（{{ q.score }} 分）</span>
+            {% if q.type == 'short' %}
+                <span class="badge badge-info">得分：{{ q.student_score }}</span>
+            {% else %}
+                <span class="badge {{ 'badge-success' if q.is_correct else 'badge-danger' }}">
+                    {{ '正确' if q.is_correct else '错误' }}
+                </span>
+                <span class="question-score">得分：{{ q.student_score }}</span>
+            {% endif %}
+        </div>
+        <div class="question-content">{{ q.content }}</div>
+
+        {% if q.options_list %}
+        <div class="options">
+            {% for opt in q.options_list %}
+            <div class="option-plain">{{ opt.key }}. {{ opt.text }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="answer-panel">
+            <p><strong>你的答案：</strong><span class="{{ 'text-success' if q.is_correct else 'text-danger' }}">{{ q.student_answer or '（未作答）' }}</span></p>
+            <p><strong>正确答案：</strong>{{ q.answer }}</p>
+            {% if q.comment %}<p><strong>老师评语：</strong>{{ q.comment }}</p>{% endif %}
+            {% if q.analysis %}<p class="analysis"><strong>解析：</strong>{{ q.analysis }}</p>{% endif %}
+        </div>
+    </div>
+    {% endfor %}
+
+    <p class="center"><a class="btn" href="{{ url_for('student_exams') }}">返回考试列表</a></p>
+</div>
+{% endblock %}

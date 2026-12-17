@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}历史成绩 - 在线考试系统{% endblock %}
+{% block content %}
+<h2 class="page-title">历史成绩</h2>
+{% if records %}
+<table class="table">
+    <thead>
+        <tr><th>考试名称</th><th>科目</th><th>总分</th><th>得分</th><th>状态</th><th>提交时间</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+        {% for r in records %}
+        <tr>
+            <td>{{ r.exam_name }}</td>
+            <td>{{ r.subject_name }}</td>
+            <td>{{ r.full_score }} 分</td>
+            <td>
+                {% if r.status == 'pending' %}
+                    <span class="badge badge-warning">待批改</span>
+                {% else %}
+                    <strong class="score">{{ r.total_score }} 分</strong>
+                {% endif %}
+            </td>
+            <td>
+                {% if r.status == 'pending' %}
+                    <span class="badge badge-warning">等待老师批改</span>
+                {% else %}
+                    <span class="badge badge-success">已出分</span>
+                {% endif %}
+            </td>
+            <td>{{ r.submit_time }}</td>
+            <td><a class="btn btn-sm" href="{{ url_for('student_result', record_id=r.id) }}">查看详情</a></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">你还没有参加过任何考试</p>
+{% endif %}
+{% endblock %}

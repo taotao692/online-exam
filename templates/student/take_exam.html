@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}答题 - {{ exam.name }}{% endblock %}
+{% block content %}
+<div class="exam-header">
+    <div class="exam-info">
+        <h2 class="exam-title">{{ exam.name }}</h2>
+        <p class="exam-meta">科目：{{ exam.subject_name if exam.subject_name is defined else '' }} · 总分：{{ exam.total_score }} 分 · 时长：{{ exam.duration }} 分钟</p>
+    </div>
+    <!-- 倒计时：剩余时间不足 5 分钟时红色提示 -->
+    <div class="countdown-box">
+        <span class="countdown-label">剩余时间</span>
+        <span id="countdown" class="countdown-time">{{ '%02d:%02d:%02d' % (remaining_seconds//3600, (remaining_seconds%3600)//60, remaining_seconds%60) }}</span>
+        <span id="countdown-tip" class="countdown-tip" style="display:none;">⏰ 时间不足 5 分钟！</span>
+    </div>
+</div>
+
+<div class="save-status" id="save-status">答案会自动保存</div>
+
+<!-- 题目列表：按顺序显示 -->
+<form id="exam-form">
+    {% for q in questions %}
+    <div class="question-card" id="q-{{ q.id }}" data-type="{{ q.type }}">
+        <div class="question-head">
+            <span class="question-no">第 {{ loop.index }} 题</span>
+            <span class="badge badge-primary">{{ TYPE_LABELS.get(q.type, q.type) }}</span>
+            <span class="question-score">（{{ q.score }} 分）</span>
+            {% if q.difficulty %}<span class="badge badge-muted">{{ DIFF_LABELS.get(q.difficulty, q.difficulty) }}</span>{% endif %}
+        </div>
+        <div class="question-content">{{ q.content }}</div>
+
+        {% if q.type == 'single' %}
+            <div class="options">
+                {% for opt in q.options_list %}
+                <label class="option">
+                    <input type="radio" name="q{{ q.id }}" value="{{ opt.key }}"
+                           {% if q.saved_answer == opt.key %}checked{% endif %}
+                           onchange="saveAnswer({{ q.id }}, getAnswer({{ q.id }}))">
+                    <span class="option-key">{{ opt.key }}.</span> {{ opt.text }}
+                </label>
+                {% endfor %}
+            </div>
+        {% elif q.type == 'multiple' %}
+            <div class="options">
+                {% set chosen = q.saved_answer.split(',') if q.saved_answer else [] %}
+                {% for opt in q.options_list %}
+                <label class="option">
+                    <input type="checkbox" name="q{{ q.id }}" value="{{ opt.key }}"
+                           {% if opt.key in chosen %}checked{% endif %}
+                           onchange="saveAnswer({{ q.id }}, getAnswer({{ q.id }}))">
+                    <span class="option-key">{{ opt.key }}.</span> {{ opt.text }}
+                </label>
+                {% endfor %}
+            </div>
+        {% elif q.type == 'judge' %}
+            <div class="options">
+                <label class="option">
+                    <input type="radio" name="q{{ q.id }}" value="对"
+                           {% if q.saved_answer == '对' %}checked{% endif %}
+                           onchange="saveAnswer({{ q.id }}, getAnswer({{ q.id }}))"> 对
+                </label>
+                <label class="option">
+                    <input type="radio" name="q{{ q.id }}" value="错"
+                           {% if q.saved_answer == '错' %}checked{% endif %}
+                           onchange="saveAnswer({{ q.id }}, getAnswer({{ q.id }}))"> 错
+                </label>
+            </div>
+        {% elif q.type == 'fill' %}
+            <input type="text" class="fill-input" name="q{{ q.id }}" value="{{ q.saved_answer }}"
+                   placeholder="请输入答案" onchange="saveAnswer({{ q.id }}, getAnswer({{ q.id }}))">
+        {% elif q.type == 'short' %}
+            <textarea class="short-input" name="q{{ q.id }}" rows="4" placeholder="请输入你的回答"
+                      onchange="saveAnswer({{ q.id }}, getAnswer({{ q.id }}))">{{ q.saved_answer }}</textarea>
+        {% endif %}
+    </div>
+    {% endfor %}
+</form>
+
+<div class="exam-footer">
+    <button type="button" class="btn btn-primary btn-lg" onclick="manualSubmit()">提交试卷</button>
+</div>
+
+<script>
+    // 从服务器传来的配置（剩余秒数、提交/保存地址由服务器计算）
+    window.EXAM_CONFIG = {
+        saveUrl: "{{ url_for('student_save_answer', record_id=record.id) }}",
+        submitUrl: "{{ url_for('student_submit_exam', record_id=record.id) }}",
+        resultUrl: "{{ url_for('student_result', record_id=record.id) }}",
+        remaining: {{ remaining_seconds }}
+    };
+</script>
+<script src="{{ url_for('static', filename='js/exam.js') }}"></script>
+{% endblock %}

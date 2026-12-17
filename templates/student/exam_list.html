@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}考试列表 - 在线考试系统{% endblock %}
+{% block content %}
+<h2 class="page-title">考试列表</h2>
+
+<!-- 进行中 -->
+<section class="section">
+    <h3 class="section-title">🔵 进行中</h3>
+    {% if ongoing %}
+    <table class="table">
+        <thead>
+            <tr><th>考试名称</th><th>科目</th><th>开始时间</th><th>结束时间</th><th>时长</th><th>总分</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+            {% for e in ongoing %}
+            <tr>
+                <td>{{ e.name }}</td>
+                <td>{{ e.subject_name }}</td>
+                <td>{{ e.start_time }}</td>
+                <td>{{ e.end_time }}</td>
+                <td>{{ e.duration }} 分钟</td>
+                <td>{{ e.total_score }} 分</td>
+                <td>
+                    <form method="post" action="{{ url_for('student_start_exam', exam_id=e.id) }}" style="display:inline;">
+                        <button type="submit" class="btn btn-primary">
+                            {{ '继续考试' if e.record else '开始考试' }}
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="empty">暂无进行中的考试</p>
+    {% endif %}
+</section>
+
+<!-- 未开始 -->
+<section class="section">
+    <h3 class="section-title">⏳ 未开始</h3>
+    {% if upcoming %}
+    <table class="table">
+        <thead>
+            <tr><th>考试名称</th><th>科目</th><th>开始时间</th><th>结束时间</th><th>时长</th><th>总分</th><th>状态</th></tr>
+        </thead>
+        <tbody>
+            {% for e in upcoming %}
+            <tr>
+                <td>{{ e.name }}</td>
+                <td>{{ e.subject_name }}</td>
+                <td>{{ e.start_time }}</td>
+                <td>{{ e.end_time }}</td>
+                <td>{{ e.duration }} 分钟</td>
+                <td>{{ e.total_score }} 分</td>
+                <td><span class="badge badge-muted">未开始</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="empty">暂无未开始的考试</p>
+    {% endif %}
+</section>
+
+<!-- 已结束 -->
+<section class="section">
+    <h3 class="section-title">✅ 已结束</h3>
+    {% if finished %}
+    <table class="table">
+        <thead>
+            <tr><th>考试名称</th><th>科目</th><th>结束时间</th><th>总分</th><th>成绩</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+            {% for e in finished %}
+            <tr>
+                <td>{{ e.name }}</td>
+                <td>{{ e.subject_name }}</td>
+                <td>{{ e.end_time }}</td>
+                <td>{{ e.total_score }} 分</td>
+                <td>
+                    {% if e.record %}
+                        {% if e.record.status == 'pending' %}
+                            <span class="badge badge-warning">等待老师批改</span>
+                        {% else %}
+                            <strong class="score">{{ e.record.total_score }} 分</strong>
+                        {% endif %}
+                    {% else %}
+                        <span class="badge badge-muted">未参加</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if e.record %}
+                        <a class="btn btn-sm" href="{{ url_for('student_result', record_id=e.record.id) }}">查看成绩</a>
+                    {% else %}
+                        <span class="muted">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="empty">暂无已结束的考试</p>
+    {% endif %}
+</section>
+{% endblock %}
