@@ -1,0 +1,214 @@
+# ==================== 管理员端 ====================
+@app.route('/admin/dashboard')
+@role_required('admin')
+def admin_dashboard():
+    """全局统计：用户总数、题目总数、考试总数"""
+    db = get_db()
+    user_count = db.execute('SELECT COUNT(*) AS c FROM users').fetchone()['c']
+    question_count = db.execute('SELECT COUNT(*) AS c FROM questions').fetchone()['c']
+    exam_count = db.execute('SELECT COUNT(*) AS c FROM exams').fetchone()['c']
+    record_count = db.execute('SELECT COUNT(*) AS c FROM exam_records').fetchone()['c']
+    role_counts = {
+        r['role']: r['c']
+        for r in db.execute('SELECT role, COUNT(*) AS c FROM users GROUP BY role').fetchall()
+    }
+    subject_counts = db.execute('''
+        SELECT s.name AS name, COUNT(q.id) AS c
+        FROM subjects s LEFT JOIN questions q ON q.subject_id = s.id
+        GROUP BY s.id ORDER BY s.id
+    ''').fetchall()
+    db.close()
+    return render_template('admin/dashboard.html', user_count=user_count,
+                           question_count=question_count, exam_count=exam_count,
+                           record_count=record_count, role_counts=role_counts,
+                           subject_counts=subject_counts)
+
+
+@app.route('/admin/users')
+@role_required('admin')
+def admin_users():
+    """用户管理：查看所有用户"""
+    db = get_db()
+    users = db.execute('SELECT * FROM users ORDER BY id').fetchall()
+    db.close()
+    return render_template('admin/users.html', users=users)
+
+
+@app.route('/admin/user/new', methods=['GET', 'POST'])
+@role_required('admin')
+def admin_user_new():
+    """新增用户（教师/管理员由管理员创建）"""
+    return _save_user(None)
+
+
+@app.route('/admin/user/<int:uid>/edit', methods=['GET', 'POST'])
+@role_required('admin')
+def admin_user_edit(uid):
+    """修改用户"""
+    db = get_db()
+    user = db.execute('SELECT * FROM users WHERE id=?', (uid,)).fetchone()
+    db.close()
+    if user is None:
+        flash('用户不存在', 'danger')
+        return redirect(url_for('admin_users'))
+    return _save_user(user)
+
+
+def _save_user(user):
+    """新增/编辑用户的共用处理逻辑"""
+    if request.method == 'GET':
+        return render_template('admin/user_form.html', user=user)
+
+    username = request.form.get('username', '').strip()
+    name = request.form.get('name', '').strip()
+    role = request.form.get('role', 'student')
+    class_name = request.form.get('class_name', '').strip()
+    password = request.form.get('password', '')
+    new_password = request.form.get('new_password', '')
+
+    db = get_db()
+    if user is None:  # 新增，必须填初始密码
+        if not username or not name or not password:
+            db.close()
+            flash('请填写用户名、姓名和密码', 'danger')
+            return render_template('admin/user_form.html', user=None)
+        if db.execute('SELECT id FROM users WHERE username=?', (username,)).fetchone():
+            db.close()
+            flash('用户名已存在', 'danger')
+            return render_template('admin/user_form.html', user=None)
+        db.execute('INSERT INTO users (username, password, name, role, class_name) VALUES (?,?,?,?,?)',
+                   (username, generate_password_hash(password), name, role, class_name))
+        msg = '用户创建成功'
+    else:  # 编辑
+        if not username or not name:
+            db.close()
+            flash('用户名和姓名不能为空', 'danger')
+            return render_template('admin/user_form.html', user=user)
+        exists = db.execute('SELECT id FROM users WHERE username=? AND id!=?',
+                            (username, user['id'])).fetchone()
+        if exists:
+            db.close()
+            flash('用户名已存在', 'danger')
+            return render_template('admin/user_form.html', user=user)
+        # 如果填了新密码就更新密码，否则保持原密码
+        if new_password:
+            db.execute('UPDATE users SET username=?, name=?, role=?, class_name=?, password=? WHERE id=?',
+                       (username, name, role, class_name, generate_password_hash(new_password), user['id']))
+        else:
+            db.execute('UPDATE users SET username=?, name=?, role=?, class_name=? WHERE id=?',
+                       (username, name, role, class_name, user['id']))
+        msg = '用户信息已更新'
+
+    db.commit()
+    db.close()
+    flash(msg, 'success')
+    return redirect(url_for('admin_users'))
+
+
+@app.route('/admin/user/<int:uid>/delete', methods=['POST'])
+@role_required('admin')
+def admin_user_delete(uid):
+    """删除用户（不能删除自己）"""
+    if uid == current_user()['id']:
+        flash('不能删除当前登录的账号', 'danger')
+        return redirect(url_for('admin_users'))
+    db = get_db()
+    db.execute('DELETE FROM users WHERE id=?', (uid,))
+    db.commit()
+    db.close()
+    flash('用户已删除', 'success')
+    return redirect(url_for('admin_users'))
+
+
+@app.route('/admin/subjects')
+@role_required('admin')
+def admin_subjects():
+    """科目管理：查看所有科目"""
+    db = get_db()
+    subjects = db.execute('''
+        SELECT s.*, COUNT(q.id) AS q_count
+        FROM subjects s LEFT JOIN questions q ON q.subject_id = s.id
+        GROUP BY s.id ORDER BY s.id
+    ''').fetchall()
+    db.close()
+    return render_template('admin/subjects.html', subjects=subjects)
+
+
+@app.route('/admin/subject/new', methods=['GET', 'POST'])
+@role_required('admin')
+def admin_subject_new():
+    """新增科目"""
+    return _save_subject(None)
+
+
+@app.route('/admin/subject/<int:sid>/edit', methods=['GET', 'POST'])
+@role_required('admin')
+def admin_subject_edit(sid):
+    """修改科目"""
+    db = get_db()
+    subject = db.execute('SELECT * FROM subjects WHERE id=?', (sid,)).fetchone()
+    db.close()
+    if subject is None:
+        flash('科目不存在', 'danger')
+        return redirect(url_for('admin_subjects'))
+    return _save_subject(subject)
+
+
+def _save_subject(subject):
+    """新增/编辑科目的共用处理逻辑"""
+    if request.method == 'GET':
+        return render_template('admin/subject_form.html', subject=subject)
+
+    name = request.form.get('name', '').strip()
+    description = request.form.get('description', '').strip()
+    if not name:
+        flash('科目名称不能为空', 'danger')
+        return render_template('admin/subject_form.html', subject=subject)
+
+    db = get_db()
+    if subject is None:
+        if db.execute('SELECT id FROM subjects WHERE name=?', (name,)).fetchone():
+            db.close()
+            flash('科目名称已存在', 'danger')
+            return render_template('admin/subject_form.html', subject=None)
+        db.execute('INSERT INTO subjects (name, description) VALUES (?,?)', (name, description))
+        msg = '科目创建成功'
+    else:
+        exists = db.execute('SELECT id FROM subjects WHERE name=? AND id!=?',
+                            (name, subject['id'])).fetchone()
+        if exists:
+            db.close()
+            flash('科目名称已存在', 'danger')
+            return render_template('admin/subject_form.html', subject=subject)
+        db.execute('UPDATE subjects SET name=?, description=? WHERE id=?',
+                   (name, description, subject['id']))
+        msg = '科目已更新'
+
+    db.commit()
+    db.close()
+    flash(msg, 'success')
+    return redirect(url_for('admin_subjects'))
+
+
+@app.route('/admin/subject/<int:sid>/delete', methods=['POST'])
+@role_required('admin')
+def admin_subject_delete(sid):
+    """删除科目（有题目或考试的科目不能删除）"""
+    db = get_db()
+    has_q = db.execute('SELECT id FROM questions WHERE subject_id=?', (sid,)).fetchone()
+    has_e = db.execute('SELECT id FROM exams WHERE subject_id=?', (sid,)).fetchone()
+    if has_q or has_e:
+        db.close()
+        flash('该科目下已有题目或考试，无法删除', 'danger')
+        return redirect(url_for('admin_subjects'))
+    db.execute('DELETE FROM subjects WHERE id=?', (sid,))
+    db.commit()
+    db.close()
+    flash('科目已删除', 'success')
+    return redirect(url_for('admin_subjects'))
+
+
+if __name__ == '__main__':
+    # 启动前自动创建数据表（如果还没初始化过，也可以先运行 python seed_data.py）
+    models.init_db()
+    app.run(debug=True, host='127.0.0.1', port=5000)
