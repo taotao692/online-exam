@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}科目管理 - 在线考试系统{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">科目管理</h2>
+    <a class="btn btn-primary" href="{{ url_for('admin_subject_new') }}">+ 新增科目</a>
+</div>
+
+{% if subjects %}
+<table class="table">
+    <thead>
+        <tr><th>ID</th><th>科目名称</th><th>描述</th><th>题目数</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+        {% for s in subjects %}
+        <tr>
+            <td>{{ s.id }}</td>
+            <td>{{ s.name }}</td>
+            <td>{{ s.description or '—' }}</td>
+            <td>{{ s.q_count }}</td>
+            <td class="actions">
+                <a class="btn btn-sm" href="{{ url_for('admin_subject_edit', sid=s.id) }}">编辑</a>
+                <form method="post" action="{{ url_for('admin_subject_delete', sid=s.id) }}"
+                      onsubmit="return confirm('确定删除该科目吗？');" style="display:inline;">
+                    <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">暂无科目</p>
+{% endif %}
+{% endblock %}

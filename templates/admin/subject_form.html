@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}{{ '编辑科目' if subject else '新增科目' }} - 在线考试系统{% endblock %}
+{% block content %}
+<div class="page-card">
+    <h2 class="page-title">{{ '编辑科目' if subject else '新增科目' }}</h2>
+    <form method="post" class="form form-narrow">
+        <div class="form-group">
+            <label>科目名称</label>
+            <input type="text" name="name" required value="{{ subject.name if subject else '' }}" placeholder="例如：计算机基础">
+        </div>
+        <div class="form-group">
+            <label>描述</label>
+            <textarea name="description" rows="3" placeholder="科目简介（可选）">{{ subject.description if subject else '' }}</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">保存</button>
+        <a class="btn btn-light" href="{{ url_for('admin_subjects') }}">返回</a>
+    </form>
+</div>
+{% endblock %}

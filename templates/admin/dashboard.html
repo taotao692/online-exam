@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}全局统计 - 在线考试系统{% endblock %}
+{% block content %}
+<h2 class="page-title">全局统计</h2>
+
+<div class="stat-cards">
+    <div class="stat-card"><div class="stat-num">{{ user_count }}</div><div class="stat-label">用户总数</div></div>
+    <div class="stat-card"><div class="stat-num">{{ question_count }}</div><div class="stat-label">题目总数</div></div>
+    <div class="stat-card"><div class="stat-num">{{ exam_count }}</div><div class="stat-label">考试总数</div></div>
+    <div class="stat-card"><div class="stat-num">{{ record_count }}</div><div class="stat-label">考试记录数</div></div>
+</div>
+
+<div class="two-col">
+    <section class="page-card">
+        <h3 class="section-title">用户角色分布</h3>
+        <table class="table">
+            <thead><tr><th>角色</th><th>人数</th></tr></thead>
+            <tbody>
+                {% for key, label in ROLE_LABELS.items() %}
+                <tr><td>{{ label }}</td><td>{{ role_counts.get(key, 0) }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    <section class="page-card">
+        <h3 class="section-title">各科目题目数量</h3>
+        <table class="table">
+            <thead><tr><th>科目</th><th>题目数</th></tr></thead>
+            <tbody>
+                {% for s in subject_counts %}
+                <tr><td>{{ s.name }}</td><td>{{ s.c }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+{% endblock %}

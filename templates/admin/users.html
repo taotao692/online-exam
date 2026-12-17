@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}用户管理 - 在线考试系统{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">用户管理</h2>
+    <a class="btn btn-primary" href="{{ url_for('admin_user_new') }}">+ 新增用户</a>
+</div>
+
+{% if users %}
+<table class="table">
+    <thead>
+        <tr><th>ID</th><th>用户名</th><th>姓名</th><th>角色</th><th>班级</th><th>创建时间</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+        {% for u in users %}
+        <tr>
+            <td>{{ u.id }}</td>
+            <td>{{ u.username }}</td>
+            <td>{{ u.name }}</td>
+            <td><span class="badge {{ 'badge-primary' if u.role == 'admin' else ('badge-info' if u.role == 'teacher' else 'badge-muted') }}">{{ ROLE_LABELS.get(u.role, u.role) }}</span></td>
+            <td>{{ u.class_name or '—' }}</td>
+            <td>{{ u.created_at }}</td>
+            <td class="actions">
+                <a class="btn btn-sm" href="{{ url_for('admin_user_edit', uid=u.id) }}">编辑</a>
+                {% if u.id != current_user.id %}
+                <form method="post" action="{{ url_for('admin_user_delete', uid=u.id) }}"
+                      onsubmit="return confirm('确定删除该用户吗？');" style="display:inline;">
+                    <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">暂无用户</p>
+{% endif %}
+{% endblock %}

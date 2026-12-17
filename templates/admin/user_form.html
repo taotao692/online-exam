@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}{{ '编辑用户' if user else '新增用户' }} - 在线考试系统{% endblock %}
+{% block content %}
+<div class="page-card">
+    <h2 class="page-title">{{ '编辑用户' if user else '新增用户' }}</h2>
+    <form method="post" class="form form-narrow">
+        <div class="form-group">
+            <label>用户名</label>
+            <input type="text" name="username" required value="{{ user.username if user else '' }}" placeholder="登录用户名">
+        </div>
+        <div class="form-group">
+            <label>姓名</label>
+            <input type="text" name="name" required value="{{ user.name if user else '' }}" placeholder="真实姓名">
+        </div>
+        <div class="form-group">
+            <label>角色</label>
+            <select name="role">
+                {% for key, label in ROLE_LABELS.items() %}
+                <option value="{{ key }}" {{ 'selected' if user and user.role == key else '' }}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>班级（学生填写）</label>
+            <input type="text" name="class_name" value="{{ user.class_name if user else '' }}" placeholder="例如：计算机1班">
+        </div>
+        {% if not user %}
+        <div class="form-group">
+            <label>初始密码</label>
+            <input type="password" name="password" required placeholder="至少 6 位">
+        </div>
+        {% else %}
+        <div class="form-group">
+            <label>重置密码（留空则不修改）</label>
+            <input type="password" name="new_password" placeholder="输入新密码以重置">
+        </div>
+        {% endif %}
+        <button type="submit" class="btn btn-primary">保存</button>
+        <a class="btn btn-light" href="{{ url_for('admin_users') }}">返回</a>
+    </form>
+</div>
+{% endblock %}
