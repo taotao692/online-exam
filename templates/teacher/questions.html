@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}题库管理 - 在线考试系统{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">题库管理</h2>
+    <a class="btn btn-primary" href="{{ url_for('teacher_question_new') }}">+ 添加题目</a>
+</div>
+
+<!-- 筛选与搜索 -->
+<form method="get" class="filter-bar">
+    <select name="subject_id">
+        <option value="">全部科目</option>
+        {% for s in subjects %}
+        <option value="{{ s.id }}" {{ 'selected' if cur_subject == s.id|string else '' }}>{{ s.name }}</option>
+        {% endfor %}
+    </select>
+    <select name="type">
+        <option value="">全部题型</option>
+        {% for key, label in TYPE_LABELS.items() %}
+        <option value="{{ key }}" {{ 'selected' if cur_type == key else '' }}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    <input type="text" name="keyword" placeholder="按关键字搜索题干/答案/解析" value="{{ keyword }}">
+    <button type="submit" class="btn">筛选</button>
+    <a class="btn btn-light" href="{{ url_for('teacher_questions') }}">重置</a>
+</form>
+
+{% if questions %}
+<p class="muted">共 {{ questions|length }} 道题目</p>
+<table class="table">
+    <thead>
+        <tr><th>ID</th><th>科目</th><th>题型</th><th>题干</th><th>答案</th><th>难度</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+        {% for q in questions %}
+        <tr>
+            <td>{{ q.id }}</td>
+            <td>{{ q.subject_name }}</td>
+            <td><span class="badge badge-primary">{{ TYPE_LABELS.get(q.type, q.type) }}</span></td>
+            <td class="content-cell">
+                {{ q.content }}
+                {% if q.options_list %}
+                <div class="small-muted">
+                    {% for opt in q.options_list %}{{ opt.key }}. {{ opt.text }} &nbsp; {% endfor %}
+                </div>
+                {% endif %}
+            </td>
+            <td>{{ q.answer }}</td>
+            <td><span class="badge badge-muted">{{ DIFF_LABELS.get(q.difficulty, q.difficulty) }}</span></td>
+            <td class="actions">
+                <a class="btn btn-sm" href="{{ url_for('teacher_question_edit', qid=q.id) }}">编辑</a>
+                <form method="post" action="{{ url_for('teacher_question_delete', qid=q.id) }}"
+                      onsubmit="return confirm('确定删除这道题吗？');" style="display:inline;">
+                    <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">暂无题目，点击右上角「添加题目」开始录入</p>
+{% endif %}
+{% endblock %}

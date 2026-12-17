@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block title %}{{ '编辑题目' if q else '添加题目' }} - 在线考试系统{% endblock %}
+{% block content %}
+<div class="page-card">
+    <h2 class="page-title">{{ '编辑题目' if q else '添加题目' }}</h2>
+    <form method="post" class="form">
+        <div class="form-row">
+            <div class="form-group">
+                <label>所属科目</label>
+                <select name="subject_id" required>
+                    <option value="">请选择科目</option>
+                    {% for s in subjects %}
+                    <option value="{{ s.id }}" {{ 'selected' if q and q.subject_id == s.id else '' }}>{{ s.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>题型</label>
+                <select name="type" id="type-select" onchange="toggleFields()">
+                    {% for key, label in TYPE_LABELS.items() %}
+                    <option value="{{ key }}" {{ 'selected' if q and q.type == key else ('selected' if not q and key == 'single' else '') }}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>难度</label>
+                <select name="difficulty">
+                    {% for key, label in DIFF_LABELS.items() %}
+                    <option value="{{ key }}" {{ 'selected' if q and q.difficulty == key else ('selected' if not q and key == 'medium' else '') }}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>题干</label>
+            <textarea name="content" rows="3" required placeholder="请输入题目内容">{{ q.content if q else '' }}</textarea>
+        </div>
+
+        <!-- 选择题选项（仅单选/多选显示） -->
+        <div id="options-fields">
+            <label class="form-label">选项（A-D）</label>
+            <div class="form-row">
+                <div class="form-group"><label>A 选项</label><input type="text" name="option_a" value="{{ options_map.get('A', '') }}"></div>
+                <div class="form-group"><label>B 选项</label><input type="text" name="option_b" value="{{ options_map.get('B', '') }}"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>C 选项</label><input type="text" name="option_c" value="{{ options_map.get('C', '') }}"></div>
+                <div class="form-group"><label>D 选项</label><input type="text" name="option_d" value="{{ options_map.get('D', '') }}"></div>
+            </div>
+        </div>
+
+        <!-- 单选题答案 -->
+        <div class="form-group" id="answer-single-field">
+            <label>正确答案（单选）</label>
+            <div class="radio-row">
+                {% for key in ['A','B','C','D'] %}
+                <label class="option"><input type="radio" name="answer_single" value="{{ key }}"
+                    {{ 'checked' if q and q.answer == key else '' }}> {{ key }}</label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 多选题答案 -->
+        <div class="form-group" id="answer-multiple-field">
+            <label>正确答案（多选，可多选）</label>
+            <div class="radio-row">
+                {% set chosen = q.answer.split(',') if q and q.answer else [] %}
+                {% for key in ['A','B','C','D'] %}
+                <label class="option"><input type="checkbox" name="answer_multiple" value="{{ key }}"
+                    {{ 'checked' if key in chosen else '' }}> {{ key }}</label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 判断题答案 -->
+        <div class="form-group" id="answer-judge-field">
+            <label>正确答案（判断）</label>
+            <div class="radio-row">
+                <label class="option"><input type="radio" name="answer_judge" value="对"
+                    {{ 'checked' if q and q.answer == '对' else 'checked' if not q else '' }}> 对</label>
+                <label class="option"><input type="radio" name="answer_judge" value="错"
+                    {{ 'checked' if q and q.answer == '错' else '' }}> 错</label>
+            </div>
+        </div>
+
+        <!-- 填空题答案 -->
+        <div class="form-group" id="answer-fill-field">
+            <label>正确答案（填空）</label>
+            <input type="text" name="answer_fill" value="{{ q.answer if q and q.type == 'fill' else '' }}" placeholder="标准答案">
+        </div>
+
+        <!-- 简答题参考答案 -->
+        <div class="form-group" id="answer-short-field">
+            <label>参考答案（简答）</label>
+            <textarea name="answer_short" rows="3" placeholder="批改时展示给老师的参考答案">{{ q.answer if q and q.type == 'short' else '' }}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label>解析</label>
+            <textarea name="analysis" rows="2" placeholder="答案解析（可选）">{{ q.analysis if q else '' }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">保存题目</button>
+        <a class="btn btn-light" href="{{ url_for('teacher_questions') }}">返回</a>
+    </form>
+</div>
+
+<script>
+    // 根据题型显示/隐藏对应的选项和答案输入框
+    function toggleFields() {
+        var type = document.getElementById('type-select').value;
+        document.getElementById('options-fields').style.display =
+            (type === 'single' || type === 'multiple') ? 'block' : 'none';
+        document.getElementById('answer-single-field').style.display = (type === 'single') ? 'block' : 'none';
+        document.getElementById('answer-multiple-field').style.display = (type === 'multiple') ? 'block' : 'none';
+        document.getElementById('answer-judge-field').style.display = (type === 'judge') ? 'block' : 'none';
+        document.getElementById('answer-fill-field').style.display = (type === 'fill') ? 'block' : 'none';
+        document.getElementById('answer-short-field').style.display = (type === 'short') ? 'block' : 'none';
+    }
+    // 页面加载时立即根据当前题型初始化
+    window.addEventListener('DOMContentLoaded', toggleFields);
+</script>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}成绩统计 - {{ exam.name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">成绩统计 — {{ exam.name }}</h2>
+    <a class="btn btn-light" href="{{ url_for('teacher_exams') }}">返回考试列表</a>
+</div>
+
+<!-- 总体统计 -->
+<div class="stat-cards">
+    <div class="stat-card"><div class="stat-num">{{ stats.count }}</div><div class="stat-label">参考人数</div></div>
+    <div class="stat-card"><div class="stat-num">{{ stats.avg }}</div><div class="stat-label">平均分</div></div>
+    <div class="stat-card"><div class="stat-num">{{ stats.max }}</div><div class="stat-label">最高分</div></div>
+    <div class="stat-card"><div class="stat-num">{{ stats.min }}</div><div class="stat-label">最低分</div></div>
+    <div class="stat-card"><div class="stat-num">{{ stats.pass_rate }}%</div><div class="stat-label">及格率（≥{{ pass_line }} 分）</div></div>
+</div>
+
+<h3 class="section-title">学生成绩列表</h3>
+{% if records %}
+<table class="table">
+    <thead>
+        <tr><th>姓名</th><th>班级</th><th>客观题</th><th>简答题</th><th>总分</th><th>提交时间</th><th>是否及格</th></tr>
+    </thead>
+    <tbody>
+        {% for r in records %}
+        <tr>
+            <td>{{ r.student_name }}</td>
+            <td>{{ r.class_name or '—' }}</td>
+            <td>{{ r.objective_score }}</td>
+            <td>{{ r.subjective_score }}</td>
+            <td><strong>{{ r.total_score }}</strong> / {{ full_score }}</td>
+            <td>{{ r.submit_time }}</td>
+            <td>
+                {% if r.total_score >= pass_line %}
+                    <span class="badge badge-success">及格</span>
+                {% else %}
+                    <span class="badge badge-danger">不及格</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">暂无学生成绩</p>
+{% endif %}
+
+<h3 class="section-title">每道题正确率</h3>
+{% if question_stats %}
+<table class="table">
+    <thead>
+        <tr><th>题号</th><th>题型</th><th>题干</th><th>分值</th><th>答对人数</th><th>正确率</th></tr>
+    </thead>
+    <tbody>
+        {% for qs in question_stats %}
+        <tr>
+            <td>{{ qs.order_no }}</td>
+            <td><span class="badge badge-primary">{{ TYPE_LABELS.get(qs.type, qs.type) }}</span></td>
+            <td class="content-cell">{{ qs.content }}</td>
+            <td>{{ qs.score }} 分</td>
+            <td>{{ qs.correct_count }}</td>
+            <td>
+                {% if qs.type == 'short' %}
+                    <span class="muted">简答题（人工批改）</span>
+                {% else %}
+                    {{ qs.rate }}%
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">暂无题目数据</p>
+{% endif %}
+{% endblock %}

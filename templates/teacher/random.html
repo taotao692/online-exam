@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}随机组卷 - 在线考试系统{% endblock %}
+{% block content %}
+<h2 class="page-title">随机组卷</h2>
+<p class="muted">选择科目，设置每种题型的数量和每题分值，系统会从题库中随机抽取不重复的题目。</p>
+
+<form method="post" class="page-card form">
+    <div class="form-group">
+        <label>所属科目</label>
+        <select name="subject_id" required>
+            <option value="">请选择科目</option>
+            {% for s in subjects %}
+            <option value="{{ s.id }}">{{ s.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label>试卷名称（可选，留空则自动生成）</label>
+        <input type="text" name="name" placeholder="例如：计算机基础随机测验">
+    </div>
+
+    <h3 class="section-title">题型与分值设置</h3>
+    <table class="table">
+        <thead>
+            <tr><th>题型</th><th>题目数量（填 0 表示不抽取）</th><th>每题分值</th></tr>
+        </thead>
+        <tbody>
+            {% for key, label in TYPE_LABELS.items() %}
+            <tr>
+                <td>{{ label }}</td>
+                <td><input type="number" name="count_{{ key }}" value="0" min="0" class="score-input"></td>
+                <td><input type="number" name="score_{{ key }}" value="5" min="1" class="score-input"></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <button type="submit" class="btn btn-primary">随机抽题生成试卷</button>
+</form>
+{% endblock %}
