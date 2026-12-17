@@ -118,11 +118,20 @@ online_exam/
 
 ## 八、部署到 Vercel（注意事项）
 
-> ⚠️ **重要：本项目默认使用本地 SQLite 文件数据库。Vercel 的线上文件系统是只读且每次部署后会被重置的，SQLite 文件无法在云端持久保存，学生注册、答题、成绩等数据在 Vercel 上不能长期保留。**
+> ⚠️ **重要：本项目默认使用 SQLite 文件数据库。Vercel 的线上文件系统只读且每次冷启动会重置，云端库放在临时目录，学生注册、答题、成绩等数据不能长期保留；仅适合课程演示和页面展示。**
 
-- 本仓库已按 Flask 规范提供 `wsgi.py` 和 `vercel.json`，在 Vercel 导入仓库后，框架会自动识别为 Python 项目。
+### 导入步骤（网页端）
+
+1. 打开 <https://vercel.com/new> ，未登录时用 **GitHub** 一键登录/注册（授权对应账号 `taotao692`）。
+2. 在 **Import Git Repository** 列表里找到 `taotao692/online-exam`，点 **Import**；若列表里没有，点 **Adjust GitHub App Permissions** 把仓库授权给 Vercel GitHub App 后再刷新。
+3. 配置页保持默认：Framework Preset 选 **Other**，Root Directory 不改动，Build Command / Output Directory 留空，无需填写环境变量。
+4. 点 **Deploy**，等待构建完成后会分配一个 `*.vercel.app` 地址，打开即可使用。
+
+### 部署说明
+
+- 仓库已提供 `wsgi.py`（导出 Flask `app`）和 `vercel.json`（使用 `@vercel/python`，全部路由交给 `wsgi.py`）。
+- 云端数据库路径自动改写到系统临时目录；冷启动空库时会自动写入默认演示账号、科目、题目和试卷（账号见第五节）。
 - 若要让线上数据真正持久化，需要把 `models.py` 中的 SQLite 替换为外部托管数据库（如 Supabase / Neon / PlanetScale 等），并在 Vercel 环境变量中配置数据库连接串。
-- 仅做课程演示、页面展示时可直接部署；需要正式保存答题记录时，建议先完成数据库改造。
 
 ## 九、常见问题
 
